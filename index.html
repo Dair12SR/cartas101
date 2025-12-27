@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🃏 Juego 101 - Ciento Uno</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- jsPDF para exportar PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root{
+      --bg0:#070A12;
+      --bg1:#0B1021;
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.65);
+
+      --p1:#7C3AED;
+      --p2:#22D3EE;
+      --p3:#FB7185;
+      --ok:#22C55E;
+      --warn:#F59E0B;
+      --bad:#EF4444;
+
+      --shadow: 0 18px 55px rgba(0,0,0,.55);
+      --radius: 18px;
+      --radius2: 24px;
+    }
+
+    *{ box-sizing:border-box; margin:0; padding:0; }
+    html,body{ height:100%; }
+
+    body{
+      font-family: "Poppins", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(124,58,237,.35), transparent 60%),
+        radial-gradient(900px 600px at 85% 18%, rgba(34,211,238,.30), transparent 62%),
+        radial-gradient(1200px 800px at 40% 90%, rgba(251,113,133,.25), transparent 65%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+      padding: 26px 16px;
+    }
+
+    .bg-grid{
+      position: fixed; inset: 0; pointer-events:none;
+      background: radial-gradient(circle at 1px 1px, rgba(255,255,255,.07) 1px, transparent 1px);
+      background-size: 26px 26px;
+      opacity:.35;
+      mask-image: radial-gradient(600px 400px at 50% 20%, #000 30%, transparent 70%);
+    }
+    .bg-noise{
+      position: fixed; inset: 0; pointer-events:none;
+      opacity:.08;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+      background-size: 140px 140px;
+    }
+
+    .wrap{ max-width: 1200px; margin: 0 auto; }
+
+    .topbar{
+      display:flex; justify-content:space-between; align-items:center;
+      gap: 16px; margin-bottom: 16px; flex-wrap:wrap;
+    }
+
+    .brand{ display:flex; align-items:center; gap: 14px; }
+    .logo{
+      width: 46px; height: 46px; border-radius: 14px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.22), transparent 60%),
+        linear-gradient(135deg, var(--p1), var(--p2));
+      box-shadow: 0 10px 30px rgba(124,58,237,.25);
+      display:grid; place-items:center;
+      border: 1px solid rgba(255,255,255,.22);
+    }
+    .logo span{ font-size: 22px; }
+    .brand h1{ font-size: 22px; line-height: 1.1; font-weight: 800; letter-spacing: -0.6px; }
+    .brand p{ font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .chip{
+      display:flex; align-items:center; gap:10px;
+      padding: 10px 12px; border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+      color: var(--muted); font-size: 12px; white-space:nowrap;
+    }
+    .dot{ width: 9px; height: 9px; border-radius: 999px; background: var(--ok); box-shadow: 0 0 0 6px rgba(34,197,94,.12); }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.05));
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: var(--radius2);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+      position: relative;
+      will-change: transform;
+      transform: translateZ(0);
+    }
+    .card::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(500px 200px at 15% 0%, rgba(34,211,238,.14), transparent 60%),
+        radial-gradient(500px 220px at 75% 0%, rgba(124,58,237,.18), transparent 65%);
+      opacity:.9; pointer-events:none;
+    }
+    .card-inner{ position:relative; padding: 22px; }
+
+    .title-row{
+      display:flex; justify-content:space-between; align-items:flex-end;
+      gap: 16px; margin-bottom: 14px; flex-wrap:wrap;
+    }
+    .title-row h2{ font-size: 16px; font-weight: 800; letter-spacing: -0.3px; }
+    .hint{ color: var(--muted); font-size: 12px; }
+
+    .row{ display:flex; gap: 12px; flex-wrap: wrap; align-items:center; }
+    .field{ flex: 1; min-width: 220px; position: relative; }
+
+    input[type="text"], input[type="number"]{
+      width: 100%;
+      padding: 13px 14px 13px 44px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(10,14,28,.55);
+      color: var(--text);
+      outline: none;
+      font-size: 14px;
+      transition: all .22s ease;
+      box-shadow: 0 10px 25px rgba(0,0,0,.25);
+      font-family: inherit;
+    }
+    input::placeholder{ color: rgba(255,255,255,.45); }
+    input:focus{
+      border-color: rgba(34,211,238,.45);
+      box-shadow: 0 0 0 4px rgba(34,211,238,.12), 0 12px 30px rgba(0,0,0,.32);
+      transform: translateY(-1px);
+    }
+    input:invalid{ border-color: rgba(239,68,68,.45); }
+    .icon{ position:absolute; left: 14px; top: 50%; transform: translateY(-50%); opacity:.75; font-size: 16px; pointer-events:none; }
+
+    .btn{
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all .18s ease;
+      box-shadow: 0 10px 25px rgba(0,0,0,.25);
+      display:inline-flex; align-items:center; gap:10px;
+      user-select:none;
+      font-family: inherit;
+      will-change: transform;
+    }
+    .btn:hover{ transform: translateY(-2px); border-color: rgba(255,255,255,.24); }
+    .btn:active{ transform: translateY(-1px); }
+    .btn-primary{ background: linear-gradient(135deg, rgba(124,58,237,.95), rgba(34,211,238,.75)); border-color: rgba(255,255,255,.22); }
+    .btn-success{ background: linear-gradient(135deg, rgba(34,197,94,.90), rgba(34,211,238,.55)); }
+    .btn-warning{ background: linear-gradient(135deg, rgba(245,158,11,.92), rgba(251,113,133,.60)); }
+    .btn-ghost{ background: rgba(255,255,255,.06); }
+    .btn:disabled{ opacity: .5; cursor:not-allowed; transform:none; box-shadow:none; }
+
+    .players{ display:flex; flex-wrap:wrap; gap: 10px; margin-top: 14px; }
+    .pill{
+      display:flex; align-items:center; gap: 10px;
+      padding: 9px 12px; border-radius: 999px;
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.14);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 25px rgba(0,0,0,.22);
+      animation: pop .18s ease;
+    }
+    @keyframes pop{ from{ transform: scale(.96); opacity:0; } to{ transform: scale(1); opacity:1; } }
+    .pill .name{ font-size: 13px; font-weight: 800; letter-spacing: -.2px; }
+    .pill .x{
+      width: 26px; height: 26px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      cursor:pointer;
+      display:grid; place-items:center;
+      transition:.16s ease;
+      font-weight: 900;
+      line-height: 0;
+    }
+    .pill .x:hover{ transform: rotate(8deg) scale(1.06); border-color: rgba(255,255,255,.28); }
+
+    .grid{
+      display:grid; grid-template-columns: 1fr 1fr;
+      gap: 14px; margin-top: 14px;
+    }
+    @media (max-width: 900px){ .grid{ grid-template-columns: 1fr; } }
+
+    .panel{
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,.22);
+    }
+    .panel h3{ font-size: 13px; font-weight: 900; margin-bottom: 10px; display:flex; align-items:center; gap: 10px; }
+    .panel ul{
+      list-style:none;
+      display:grid; gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .panel li strong{ color: rgba(255,255,255,.88); }
+
+    .status-row{
+      display:flex; gap: 10px; flex-wrap: wrap;
+      justify-content: center; margin-top: 6px;
+    }
+    .status-pill{
+      padding: 10px 12px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: var(--muted);
+      font-size: 12px;
+      box-shadow: 0 10px 22px rgba(0,0,0,.2);
+    }
+    .status-pill b{ color: rgba(255,255,255,.9); }
+    .s-ok b{ color: var(--ok); }
+    .s-bad b{ color: var(--bad); }
+    .s-muted b{ color: rgba(255,255,255,.75); }
+
+    .round-head{
+      display:flex; align-items:center; justify-content:space-between;
+      gap: 14px; flex-wrap: wrap; margin: 12px 0 8px;
+    }
+    .round-head .rtitle{ font-size: 14px; font-weight: 900; letter-spacing: -.2px; }
+    .round-badge{
+      padding: 8px 12px; border-radius: 999px;
+      background: rgba(34,211,238,.14);
+      border: 1px solid rgba(34,211,238,.20);
+      font-size: 12px;
+      color: rgba(255,255,255,.85);
+      box-shadow: 0 10px 20px rgba(0,0,0,.18);
+    }
+
+    .score-grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px; margin-top: 10px;
+    }
+    .score-card{
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,.22);
+      transition: all .18s ease;
+    }
+    .score-card:hover{ transform: translateY(-2px); border-color: rgba(255,255,255,.18); }
+    .score-card.elim{ opacity: .55; filter: grayscale(.25); }
+
+    .score-card .label{
+      display:flex; justify-content:space-between;
+      gap: 10px; align-items:flex-start;
+      margin-bottom: 10px;
+    }
+    .score-card .label .player{ font-weight: 900; font-size: 13px; }
+    .score-card .label .meta{
+      font-size: 11px;
+      color: var(--muted);
+      text-align:right;
+      line-height: 1.35;
+    }
+
+    .actions{
+      display:flex; gap: 10px; flex-wrap: wrap;
+      justify-content: center; margin-top: 14px;
+    }
+
+    .elim-box{
+      margin-top: 14px;
+      border-radius: var(--radius2);
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      box-shadow: 0 16px 45px rgba(0,0,0,.35);
+      overflow:hidden;
+      animation: slideDown .3s ease;
+    }
+    @keyframes slideDown{ from{ opacity:0; transform:translateY(-10px); } to{ opacity:1; transform:translateY(0); } }
+    .elim-box .head{
+      padding: 14px 16px;
+      display:flex; justify-content:space-between; align-items:center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+      background: linear-gradient(135deg, rgba(245,158,11,.14), rgba(251,113,133,.10));
+    }
+    .elim-box .head h4{ font-size: 13px; font-weight: 900; letter-spacing: -.2px; }
+    .elim-box .body{ padding: 14px 16px; display:grid; gap: 10px; }
+
+    .elim-item{
+      display:flex; justify-content:space-between;
+      gap: 12px; align-items:center;
+      flex-wrap: wrap;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+    }
+    .elim-item .left{ display:flex; flex-direction:column; gap: 2px; }
+    .elim-item .left b{ font-size: 13px; }
+    .elim-item .left span{ color: var(--muted); font-size: 11px; }
+
+    .table-wrap{
+      margin-top: 14px;
+      border-radius: var(--radius2);
+      overflow:hidden;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      box-shadow: 0 16px 45px rgba(0,0,0,.35);
+    }
+    .table-head{
+      padding: 14px 16px;
+      display:flex; justify-content:space-between; align-items:center;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+      background: linear-gradient(135deg, rgba(124,58,237,.18), rgba(34,211,238,.12));
+    }
+    .table-head h3{ font-size: 13px; font-weight: 900; }
+
+    table{
+      width:100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      min-width: 680px;
+    }
+    thead th{
+      position: sticky; top: 0; z-index: 5;
+      background: rgba(10,14,28,.92);
+      border-bottom: 1px solid rgba(255,255,255,.12);
+      color: rgba(255,255,255,.85);
+      font-size: 12px;
+      padding: 12px 10px;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      backdrop-filter: blur(8px);
+    }
+    tbody td{
+      padding: 12px 10px;
+      text-align:center;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      color: rgba(255,255,255,.82);
+      font-size: 13px;
+      background: rgba(255,255,255,.03);
+      transition: background .15s ease;
+    }
+    tbody tr:hover td{ background: rgba(34,211,238,.06); }
+    tbody tr:last-child td{ border-bottom:none; }
+
+    .score-detail{ display:flex; flex-direction:column; gap: 2px; align-items:center; }
+    .added{ font-size: 11px; color: rgba(255,255,255,.55); }
+    .total{ font-weight: 900; font-size: 16px; letter-spacing: -.2px; }
+
+    .cell-elim{ background: rgba(239,68,68,.16) !important; border-bottom: 1px solid rgba(239,68,68,.20) !important; }
+    .cell-win{ background: rgba(34,197,94,.16) !important; border-bottom: 1px solid rgba(34,197,94,.20) !important; }
+
+    .winner{
+      margin-top: 14px;
+      display:none;
+      padding: 18px;
+      border-radius: var(--radius2);
+      background: linear-gradient(135deg, rgba(251,113,133,.20), rgba(124,58,237,.18));
+      border: 1px solid rgba(255,255,255,.14);
+      box-shadow: 0 18px 55px rgba(0,0,0,.45);
+      text-align:center;
+    }
+    .winner.show{ display:block; animation: win .45s ease; }
+    @keyframes win{ 
+      0%{ transform: translateY(10px) scale(.98); opacity:0; } 
+      50%{ transform: translateY(-5px) scale(1.02); opacity:1; }
+      100%{ transform: translateY(0) scale(1); opacity:1; } 
+    }
+    .winner .big{ font-size: 22px; font-weight: 900; letter-spacing: -.6px; }
+    .winner .small{ margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+    @media (max-width: 700px){
+      .chip{ display:none; }
+      .card-inner{ padding: 18px; }
+      .brand h1{ font-size: 18px; }
+      .topbar{ justify-content:center; }
+    }
+
+    /* ===== MODAL GOZU ===== */
+    .gozu-modal{ position:fixed; inset:0; z-index:9999; display:none; }
+    .gozu-modal.show{ display:block; }
+    .gozu-backdrop{
+      position:absolute; inset:0;
+      background: radial-gradient(900px 500px at 20% 10%, rgba(124,58,237,.28), transparent 60%),
+                  radial-gradient(700px 450px at 85% 20%, rgba(34,211,238,.22), transparent 60%),
+                  rgba(0,0,0,.65);
+      backdrop-filter: blur(10px);
+      animation: gmFade .18s ease;
+    }
+    @keyframes gmFade{ from{opacity:0} to{opacity:1} }
+
+    .gozu-dialog{
+      position:absolute; left:50%; top:50%;
+      transform: translate(-50%,-50%) scale(.98);
+      width:min(560px, calc(100vw - 28px));
+      border-radius: 22px;
+      border:1px solid rgba(255,255,255,.16);
+      background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.06));
+      box-shadow: 0 30px 90px rgba(0,0,0,.65);
+      color: rgba(255,255,255,.92);
+      overflow:hidden;
+      animation: gmPop .18s ease forwards;
+    }
+    @keyframes gmPop{ from{ opacity:0; transform:translate(-50%,-50%) scale(.96) } to{ opacity:1; transform:translate(-50%,-50%) scale(1) } }
+
+    .gozu-head{
+      display:flex; gap:14px; align-items:flex-start;
+      padding: 18px 18px 14px;
+      background: radial-gradient(600px 200px at 10% 0%, rgba(34,211,238,.16), transparent 60%),
+                  radial-gradient(600px 200px at 80% 0%, rgba(124,58,237,.20), transparent 65%);
+      border-bottom: 1px solid rgba(255,255,255,.10);
+    }
+    .gozu-icon{
+      width:46px; height:46px; border-radius: 16px;
+      display:grid; place-items:center;
+      background: linear-gradient(135deg, rgba(124,58,237,.9), rgba(34,211,238,.65));
+      border:1px solid rgba(255,255,255,.22);
+      box-shadow: 0 12px 30px rgba(124,58,237,.25);
+      font-size: 20px;
+      flex: 0 0 auto;
+    }
+    .gozu-titles{ flex:1; }
+    #gmTitle{
+      font: 800 16px/1.2 "Poppins", system-ui, sans-serif;
+      letter-spacing: -.3px;
+      margin: 2px 0 6px;
+    }
+    #gmMessage{
+      font: 400 13px/1.5 "Poppins", system-ui, sans-serif;
+      color: rgba(255,255,255,.72);
+      white-space: pre-line;
+    }
+    .gozu-close{
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.14);
+      color: rgba(255,255,255,.9);
+      width: 38px; height: 38px;
+      border-radius: 14px;
+      cursor:pointer;
+      transition:.15s ease;
+    }
+    .gozu-close:hover{ transform: translateY(-1px); border-color: rgba(255,255,255,.24); }
+
+    .gozu-actions{
+      padding: 14px 18px 18px;
+      display:flex; justify-content:flex-end; gap: 10px; flex-wrap: wrap;
+    }
+    .gm-btn{
+      padding: 11px 14px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.92);
+      font: 800 13px "Poppins", system-ui, sans-serif;
+      cursor:pointer;
+      transition:.15s ease;
+      box-shadow: 0 10px 25px rgba(0,0,0,.25);
+      display:inline-flex; align-items:center; gap:10px;
+    }
+    .gm-btn:hover{ transform: translateY(-2px); border-color: rgba(255,255,255,.22); }
+    .gm-btn:active{ transform: translateY(-1px); }
+    .gm-primary{
+      background: linear-gradient(135deg, rgba(124,58,237,.95), rgba(34,211,238,.70));
+      border-color: rgba(255,255,255,.22);
+    }
+    .gm-ghost{ background: rgba(255,255,255,.06); }
+
+    @media (max-width: 420px){
+      .gozu-actions{ justify-content: stretch; }
+      .gm-btn{ width:100%; justify-content:center; }
+    }
+
+    /* Loading state */
+    .btn.loading{ pointer-events: none; opacity: .7; position: relative; }
+    .btn.loading::after{
+      content: "";
+      position: absolute;
+      width: 14px; height: 14px;
+      border: 2px solid transparent;
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      right: 12px;
+    }
+    @keyframes spin{ to{ transform: rotate(360deg); } }
+  </style>
+</head>
+
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-noise"></div>
+
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo"><span>🃏</span></div>
+        <div>
+          <h1>Juego 101</h1>
+          <p>Ciento Uno — no llegues a <b>101+</b> puntos</p>
+        </div>
+      </div>
+
+      <div class="chip">
+        <span class="dot"></span>
+        <span>Reingresos: <b>10</b> por jugador</span>
+      </div>
+    </div>
+
+    <!-- CONFIG -->
+    <div class="card" id="addPlayersSection">
+      <div class="card-inner">
+        <div class="title-row">
+          <div>
+            <h2>⚙️ Configuración inicial</h2>
+            <div class="hint">Agrega mínimo <b>2</b> jugadores para iniciar.</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <span class="icon">👤</span>
+            <input 
+              type="text" 
+              id="playerNameInput" 
+              placeholder="Nombre del jugador (Ej: Julio)" 
+              autocomplete="off"
+              maxlength="20"
+              aria-label="Nombre del jugador"
+            />
+          </div>
+          <button class="btn btn-primary" onclick="game.addPlayer()" aria-label="Agregar jugador">➕ Agregar</button>
+          <button class="btn btn-success" onclick="game.startGame()" id="startGameBtn" disabled aria-label="Iniciar juego">🎮 Iniciar</button>
+        </div>
+
+        <div class="players" id="playersList" role="list"></div>
+      </div>
+    </div>
+
+    <!-- GAME -->
+    <div class="card" id="roundSection" style="display:none; margin-top: 14px;">
+      <div class="card-inner">
+        <div class="title-row">
+          <div>
+            <h2>🎲 Partida en curso</h2>
+            <div class="hint">Registra puntos por ronda. El último activo gana.</div>
+          </div>
+          <div class="round-badge">Ronda <b id="roundNumber">1</b></div>
+        </div>
+
+        <div class="grid">
+          <div class="panel">
+            <h3>📋 Reglas rápidas</h3>
+            <ul>
+              <li>• Suma las cartas que te quedaron al final de cada ronda.</li>
+              <li>• Si llegas a <strong>≥101</strong> → eliminado.</li>
+              <li>• <strong>Hasta 10 reingresos</strong> por jugador con el puntaje más alto actual.</li>
+              <li>• Si vuelve a 101+ → eliminado (puede reingresar si le quedan reingresos).</li>
+              <li>• Gana el último jugador activo.</li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <h3>📌 Estado</h3>
+            <div class="status-row" id="gameStatus" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="elim-box" id="eliminatedSection" style="display:none;">
+          <div class="head">
+            <h4>⚠️ Eliminados — Reingreso disponible</h4>
+            <span class="hint">Hasta 10 veces</span>
+          </div>
+          <div class="body" id="eliminatedList"></div>
+        </div>
+
+        <div class="round-head">
+          <div class="rtitle">✍️ Puntos de la ronda</div>
+          <div class="hint">Completa todos los activos y registra.</div>
+        </div>
+
+        <div class="score-grid" id="scoreInputs"></div>
+
+        <div class="actions">
+          <button class="btn btn-success" onclick="game.submitRound()" id="submitRoundBtn" aria-label="Registrar ronda">✅ Registrar ronda</button>
+          <button class="btn btn-warning" onclick="game.undoLastRound()" id="undoBtn" style="display:none;" aria-label="Deshacer última ronda">↩️ Deshacer</button>
+          <button class="btn btn-primary" onclick="game.exportToPDF()" aria-label="Exportar a PDF">📄 Exportar PDF</button>
+          <button class="btn btn-ghost" onclick="game.resetGame()" aria-label="Reiniciar juego">🔄 Reiniciar</button>
+        </div>
+
+        <div class="table-wrap">
+          <div class="table-head">
+            <h3>📊 Tabla de resultados</h3>
+            <div class="hint">Acumulados por ronda</div>
+          </div>
+          <div style="overflow:auto;">
+            <table id="resultsTable" aria-label="Tabla de resultados">
+              <thead id="tableHeader"></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="winner" id="winnerMessage" role="alert" aria-live="assertive"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ GOZU Modal -->
+  <div class="gozu-modal" id="gozuModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="gozu-backdrop"></div>
+
+    <div class="gozu-dialog" aria-labelledby="gmTitle" aria-describedby="gmMessage">
+      <div class="gozu-head">
+        <div class="gozu-icon" id="gmIcon" aria-hidden="true">✨</div>
+        <div class="gozu-titles">
+          <h3 id="gmTitle">Mensaje</h3>
+          <p id="gmMessage">Texto</p>
+        </div>
+        <button class="gozu-close" id="gmClose" title="Cerrar" aria-label="Cerrar modal">✕</button>
+      </div>
+
+      <div class="gozu-actions" id="gmActions"></div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================
+    // CONFIG
+    // ========================================
+    const CONFIG = {
+      MAX_REINGRESOS: 10,
+      MAX_NAME_LENGTH: 20,
+      MIN_PLAYERS: 2,
+      STORAGE_KEY: 'juego101_save',
+      AUTO_SAVE: true
+    };
+
+    // ========================================
+    // UI GOZU MODAL
+    // ========================================
+    const ui = (() => {
+      const elements = {
+        modal: document.getElementById("gozuModal"),
+        title: document.getElementById("gmTitle"),
+        msg: document.getElementById("gmMessage"),
+        actions: document.getElementById("gmActions"),
+        icon: document.getElementById("gmIcon"),
+        close: document.getElementById("gmClose"),
+        backdrop: null
+      };
+
+      let resolver = null;
+      let focusTrap = null;
+
+      const ICONS = { info:"✨", success:"✅", warning:"⚠️", danger:"🛑" };
+
+      const open = () => {
+        elements.modal.classList.add("show");
+        elements.modal.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+        
+        setTimeout(() => {
+          const firstBtn = elements.actions.querySelector("button");
+          if (firstBtn) {
+            firstBtn.focus();
+            focusTrap = setupFocusTrap();
+          }
+        }, 100);
+        
+        document.addEventListener("keydown", handleKeyDown);
+      };
+
+      const hide = () => {
+        elements.modal.classList.remove("show");
+        elements.modal.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+        document.removeEventListener("keydown", handleKeyDown);
+        if (focusTrap) focusTrap.destroy();
+      };
+
+      const handleKeyDown = (e) => {
+        if (e.key === "Escape") {
+          (elements.actions.querySelector("[data-role='cancel']") || 
+           elements.actions.querySelector("[data-role='ok']"))?.click();
+        }
+        if (e.key === "Enter" && e.target.tagName !== "BUTTON") {
+          elements.actions.querySelector("[data-role='ok']")?.click();
+        }
+      };
+
+      const setupFocusTrap = () => {
+        const focusable = elements.modal.querySelectorAll(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        const handleTab = (e) => {
+          if (e.key !== "Tab") return;
+          if (e.shiftKey) {
+            if (document.activeElement === first) {
+              last.focus();
+              e.preventDefault();
+            }
+          } else {
+            if (document.activeElement === last) {
+              first.focus();
+              e.preventDefault();
+            }
+          }
+        };
+
+        document.addEventListener("keydown", handleTab);
+        return { destroy: () => document.removeEventListener("keydown", handleTab) };
+      };
+
+      elements.close.addEventListener("click", () => {
+        (elements.actions.querySelector("[data-role='cancel']") || 
+         elements.actions.querySelector("[data-role='ok']"))?.click();
+      });
+
+      elements.backdrop = elements.modal.querySelector(".gozu-backdrop");
+      elements.backdrop.addEventListener("click", () => {
+        const dlg = elements.modal.querySelector(".gozu-dialog");
+        dlg.style.transform = "translate(-50%,-50%) scale(0.995)";
+        setTimeout(() => dlg.style.transform = "", 90);
+      });
+
+      function render({type, t, m, okText, cancelText}) {
+        elements.title.textContent = t || "Mensaje";
+        elements.msg.textContent = m || "";
+        elements.actions.innerHTML = "";
+        elements.icon.textContent = ICONS[type] || "✨";
+
+        if (cancelText) {
+          const bCancel = document.createElement("button");
+          bCancel.className = "gm-btn gm-ghost";
+          bCancel.textContent = cancelText;
+          bCancel.dataset.role = "cancel";
+          bCancel.onclick = () => { hide(); resolver?.(false); };
+          elements.actions.appendChild(bCancel);
+        }
+
+        const bOk = document.createElement("button");
+        bOk.className = "gm-btn gm-primary";
+        bOk.textContent = okText || "Aceptar";
+        bOk.dataset.role = "ok";
+        bOk.onclick = () => { hide(); resolver?.(true); };
+        elements.actions.appendChild(bOk);
+
+        open();
+      }
+
+      return {
+        alert({type="info", title="Mensaje", message="", okText="Aceptar"} = {}) {
+          return new Promise(res => { 
+            resolver = res; 
+            render({type, t:title, m:message, okText, cancelText:null}); 
+          });
+        },
+        confirm({type="warning", title="Confirmar", message="", okText="Aceptar", cancelText="Cancelar"} = {}) {
+          return new Promise(res => { 
+            resolver = res; 
+            render({type, t:title, m:message, okText, cancelText}); 
+          });
+        }
+      };
+    })();
+
+    // ========================================
+    // GAME MANAGER
+    // ========================================
+    const game = (() => {
+      const DOM = {
+        playerNameInput: document.getElementById("playerNameInput"),
+        playersList: document.getElementById("playersList"),
+        startGameBtn: document.getElementById("startGameBtn"),
+        addPlayersSection: document.getElementById("addPlayersSection"),
+        roundSection: document.getElementById("roundSection"),
+        roundNumber: document.getElementById("roundNumber"),
+        gameStatus: document.getElementById("gameStatus"),
+        eliminatedSection: document.getElementById("eliminatedSection"),
+        eliminatedList: document.getElementById("eliminatedList"),
+        scoreInputs: document.getElementById("scoreInputs"),
+        submitRoundBtn: document.getElementById("submitRoundBtn"),
+        undoBtn: document.getElementById("undoBtn"),
+        tableHeader: document.getElementById("tableHeader"),
+        tableBody: document.getElementById("tableBody"),
+        winnerMessage: document.getElementById("winnerMessage")
+      };
+
+      let state = {
+        players: [],
+        currentScores: {},
+        playerStatus: {},
+        playerReingresosUsados: {},
+        roundHistory: [],
+        currentRound: 1,
+        gameFinished: false
+      };
+
+      const sanitizeName = (name) => name.trim().slice(0, CONFIG.MAX_NAME_LENGTH);
+      
+      const getActivePlayers = () => state.players.filter(p => state.playerStatus[p] === "active");
+      const getEliminatedPlayers = () => state.players.filter(p => state.playerStatus[p] === "eliminated");
+      const getDefinitivePlayers = () => state.players.filter(p => state.playerStatus[p] === "definitive");
+      
+      const getMaxScore = (players = getActivePlayers()) => 
+        Math.max(0, ...players.map(p => state.currentScores[p] || 0));
+
+      const saveGame = () => {
+        if (!CONFIG.AUTO_SAVE) return;
+        try {
+          localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.warn("No se pudo guardar:", e);
+        }
+      };
+
+      const loadGame = () => {
+        try {
+          const saved = localStorage.getItem(CONFIG.STORAGE_KEY);
+          if (saved) {
+            state = JSON.parse(saved);
+            return true;
+          }
+        } catch (e) {
+          console.warn("No se pudo cargar:", e);
+        }
+        return false;
+      };
+
+      const clearSave = () => {
+        localStorage.removeItem(CONFIG.STORAGE_KEY);
+      };
+
+      const addPlayer = async () => {
+        const name = sanitizeName(DOM.playerNameInput.value);
+
+        if (!name) {
+          await ui.alert({type:"warning", title:"Ojo", message:"Ingresa un nombre válido"});
+          return;
+        }
+
+        if (state.players.includes(name)) {
+          await ui.alert({type:"warning", title:"Duplicado", message:"Ese jugador ya existe"});
+          return;
+        }
+
+        state.players.push(name);
+        state.playerStatus[name] = "active";
+        state.playerReingresosUsados[name] = 0;
+        state.currentScores[name] = 0;
+
+        DOM.playerNameInput.value = "";
+        DOM.playerNameInput.focus();
+        
+        updatePlayersList();
+        updateStartButton();
+      };
+
+      const removePlayer = (index) => {
+        const name = state.players[index];
+        state.players.splice(index, 1);
+        delete state.playerStatus[name];
+        delete state.playerReingresosUsados[name];
+        delete state.currentScores[name];
+
+        updatePlayersList();
+        updateStartButton();
+      };
+
+      const updatePlayersList = () => {
+        if (state.players.length === 0) {
+          DOM.playersList.innerHTML = `<div class="hint">Aún no agregas jugadores.</div>`;
+          return;
+        }
+
+        DOM.playersList.innerHTML = state.players.map((p, i) => `
+          <div class="pill" role="listitem">
+            <span class="name">${p}</span>
+            <button class="x" title="Eliminar ${p}" onclick="game.removePlayerByIndex(${i})" aria-label="Eliminar ${p}">×</button>
+          </div>
+        `).join("");
+      };
+
+      const updateStartButton = () => {
+        DOM.startGameBtn.disabled = state.players.length < CONFIG.MIN_PLAYERS;
+      };
+
+      const startGame = async () => {
+        if (state.players.length < CONFIG.MIN_PLAYERS) {
+          await ui.alert({
+            type:"warning", 
+            title:"Faltan jugadores", 
+            message:`Necesitas al menos ${CONFIG.MIN_PLAYERS} jugadores`
+          });
+          return;
+        }
+
+        state.gameFinished = false;
+        state.currentRound = 1;
+        state.roundHistory = [];
+
+        state.players.forEach(p => {
+          state.currentScores[p] = 0;
+          state.playerStatus[p] = "active";
+          state.playerReingresosUsados[p] = 0;
+        });
+
+        DOM.addPlayersSection.style.display = "none";
+        DOM.roundSection.style.display = "block";
+        DOM.roundNumber.textContent = state.currentRound;
+        DOM.undoBtn.style.display = "none";
+
+        updateGameStatus();
+        updateEliminatedSection();
+        createScoreInputs();
+        updateTable();
+        saveGame();
+      };
+
+      const updateGameStatus = () => {
+        const active = getActivePlayers();
+        const elim = getEliminatedPlayers();
+        const def = getDefinitivePlayers();
+
+        DOM.gameStatus.innerHTML = `
+          <div class="status-pill s-ok"><b>✅ Activos:</b> ${active.length} (${active.join(", ") || "—"})</div>
+          <div class="status-pill s-bad"><b>❌ Eliminados:</b> ${elim.length} (${elim.join(", ") || "—"})</div>
+          <div class="status-pill s-muted"><b>🚫 Definitivo:</b> ${def.length} (${def.join(", ") || "—"})</div>
+        `;
+      };
+
+      const updateEliminatedSection = () => {
+        const elim = getEliminatedPlayers();
+
+        if (elim.length === 0) {
+          DOM.eliminatedSection.style.display = "none";
+          return;
+        }
+
+        DOM.eliminatedSection.style.display = "block";
+        DOM.eliminatedList.innerHTML = elim.map(p => {
+          const usados = state.playerReingresosUsados[p] ?? 0;
+          const restantes = Math.max(0, CONFIG.MAX_REINGRESOS - usados);
+          const canRe = restantes > 0;
+
+          return `
+            <div class="elim-item">
+              <div class="left">
+                <b>${p}</b>
+                <span>Puntaje: ${state.currentScores[p]} • Reingresos: ${usados}/${CONFIG.MAX_REINGRESOS} (${restantes} restantes)</span>
+              </div>
+              ${canRe ? `<button class="btn btn-warning" onclick="game.reingresarJugador('${p}')" aria-label="Reingresar a ${p}">♻️ Reingresar</button>` : ""}
+            </div>
+          `;
+        }).join("");
+      };
+
+      const reingresarJugador = async (playerName) => {
+        const usados = state.playerReingresosUsados[playerName] ?? 0;
+        
+        if (usados >= CONFIG.MAX_REINGRESOS) {
+          await ui.alert({
+            type:"warning",
+            title:"Sin reingresos",
+            message:`${playerName} ya usó sus ${CONFIG.MAX_REINGRESOS} reingresos.`
+          });
+          return;
+        }
+
+        const ok = await ui.confirm({
+          type: "warning",
+          title: "Reingreso",
+          message: `¿Reingresar a ${playerName}?\nVolverá con el puntaje MÁS ALTO actual.`,
+          okText: "Sí, reingresar",
+          cancelText: "Cancelar"
+        });
+
+        if (!ok) return;
+
+        const maxScore = getMaxScore();
+
+        state.playerStatus[playerName] = "active";
+        state.currentScores[playerName] = maxScore;
+        state.playerReingresosUsados[playerName] = usados + 1;
+
+        await ui.alert({
+          type: "success",
+          title: "Listo ✅",
+          message: `${playerName} reingresó con ${maxScore} puntos\nReingresos: ${state.playerReingresosUsados[playerName]}/${CONFIG.MAX_REINGRESOS}`,
+          okText: "Perfecto"
+        });
+
+        updateGameStatus();
+        updateEliminatedSection();
+        createScoreInputs();
+        updateTable();
+        saveGame();
+      };
+
+      const createScoreInputs = () => {
+        DOM.scoreInputs.innerHTML = state.players.map(player => {
+          const status = state.playerStatus[player];
+          const isActive = status === "active";
+          const usados = state.playerReingresosUsados[player] ?? 0;
+          const restantes = Math.max(0, CONFIG.MAX_REINGRESOS - usados);
+
+          let statusText = "";
+          if (status === "active") statusText = "✅ Activo";
+          if (status === "eliminated") statusText = `❌ Eliminado • ${restantes} reingresos`;
+          if (status === "definitive") statusText = "🚫 Definitivo";
+
+          return `
+            <div class="score-card${isActive ? "" : " elim"}">
+              <div class="label">
+                <div class="player">${player}</div>
+                <div class="meta">Acum: <b>${state.currentScores[player]}</b><br>${statusText}</div>
+              </div>
+              <div class="field" style="min-width:auto;">
+                <span class="icon">🧮</span>
+                <input
+                  type="number"
+                  id="score_${player}"
+                  min="0"
+                  max="999"
+                  placeholder="Puntos"
+                  ${(!isActive || state.gameFinished) ? "disabled" : ""}
+                  aria-label="Puntos de ${player}"
+                />
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        setTimeout(() => {
+          const first = DOM.scoreInputs.querySelector(".score-card:not(.elim) input");
+          if (first) first.focus();
+        }, 100);
+      };
+
+      const submitRound = async () => {
+        if (state.gameFinished) {
+          await ui.alert({type:"warning", title:"Terminado", message:"El juego ya terminó"});
+          return;
+        }
+
+        const roundPoints = {};
+        let allFilled = true;
+
+        state.players.forEach(player => {
+          if (state.playerStatus[player] === "active") {
+            const input = document.getElementById(`score_${player}`);
+            const value = input.value.trim();
+            if (value === "") {
+              allFilled = false;
+            } else {
+              roundPoints[player] = Math.max(0, parseInt(value, 10));
+            }
+          } else {
+            roundPoints[player] = 0;
+          }
+        });
+
+        if (!allFilled) {
+          await ui.alert({
+            type:"warning", 
+            title:"Faltan puntos", 
+            message:"Completa todos los puntos de jugadores activos"
+          });
+          return;
+        }
+
+        const newAccumulated = {};
+        const eliminatedThisRound = [];
+
+        state.players.forEach(player => {
+          if (state.playerStatus[player] === "active") {
+            newAccumulated[player] = state.currentScores[player] + roundPoints[player];
+
+            if (newAccumulated[player] >= 101) {
+              const usados = state.playerReingresosUsados[player] ?? 0;
+              state.playerStatus[player] = usados >= CONFIG.MAX_REINGRESOS ? "definitive" : "eliminated";
+              eliminatedThisRound.push(player);
+            }
+
+            state.currentScores[player] = newAccumulated[player];
+          } else {
+            newAccumulated[player] = state.currentScores[player];
+          }
+        });
+
+        state.roundHistory.push({
+          roundNumber: state.currentRound,
+          addedPoints: { ...roundPoints },
+          accumulated: { ...newAccumulated },
+          eliminatedPlayers: [...eliminatedThisRound]
+        });
+
+        const activePlayers = getActivePlayers();
+
+        if (activePlayers.length === 1) {
+          endGame(activePlayers[0]);
+        } else if (activePlayers.length === 0) {
+          endGame(null);
+        } else {
+          state.currentRound++;
+          DOM.roundNumber.textContent = state.currentRound;
+          DOM.undoBtn.style.display = "inline-flex";
+        }
+
+        updateGameStatus();
+        updateEliminatedSection();
+        updateTable();
+        createScoreInputs();
+        saveGame();
+      };
+
+      const endGame = (winner) => {
+        state.gameFinished = true;
+        DOM.submitRoundBtn.disabled = true;
+
+        if (winner) {
+          DOM.winnerMessage.innerHTML = `
+            <div class="big">🏆 ${winner.toUpperCase()} GANA 🏆</div>
+            <div class="small">Puntaje final: <b>${state.currentScores[winner]}</b> • Último jugador activo</div>
+          `;
+        } else {
+          DOM.winnerMessage.innerHTML = `
+            <div class="big">🤷 EMPATE</div>
+            <div class="small">Todos fueron eliminados</div>
+          `;
+        }
+
+        DOM.winnerMessage.classList.add("show");
+        saveGame();
+      };
+
+      const undoLastRound = async () => {
+        if (state.roundHistory.length === 0) return;
+
+        const ok = await ui.confirm({
+          type:"warning",
+          title:"Deshacer ronda",
+          message:"¿Deshacer la última ronda?\nSe restaurarán los puntajes anteriores.",
+          okText:"Sí, deshacer",
+          cancelText:"Cancelar"
+        });
+
+        if (!ok) return;
+
+        state.roundHistory.pop();
+        state.currentRound--;
+
+        if (state.roundHistory.length > 0) {
+          const prev = state.roundHistory[state.roundHistory.length - 1];
+          state.currentScores = { ...prev.accumulated };
+        } else {
+          state.players.forEach(p => state.currentScores[p] = 0);
+        }
+
+        state.players.forEach(p => {
+          if (state.currentScores[p] < 101) {
+            state.playerStatus[p] = "active";
+          }
+        });
+
+        state.gameFinished = false;
+        DOM.submitRoundBtn.disabled = false;
+        DOM.winnerMessage.classList.remove("show");
+        DOM.roundNumber.textContent = state.currentRound;
+
+        if (state.roundHistory.length === 0) {
+          DOM.undoBtn.style.display = "none";
+        }
+
+        updateGameStatus();
+        updateEliminatedSection();
+        updateTable();
+        createScoreInputs();
+        saveGame();
+
+        await ui.alert({
+          type:"success",
+          title:"Deshecho",
+          message:"La última ronda fue deshecha correctamente",
+          okText:"OK"
+        });
+      };
+
+      const updateTable = () => {
+        DOM.tableHeader.innerHTML = `
+          <tr>
+            <th>Ronda</th>
+            ${state.players.map(p => `<th>${p}</th>`).join("")}
+          </tr>
+        `;
+
+        DOM.tableBody.innerHTML = state.roundHistory.map(round => `
+          <tr>
+            <td><b>${round.roundNumber}</b></td>
+            ${state.players.map(player => {
+              const added = round.addedPoints[player];
+              const acc = round.accumulated[player];
+              const wasElim = round.eliminatedPlayers.includes(player);
+              const isWinner = state.gameFinished && state.playerStatus[player] === "active";
+
+              let cls = "";
+              if (wasElim) cls = "cell-elim";
+              if (isWinner) cls = "cell-win";
+
+              return `
+                <td class="${cls}">
+                  <div class="score-detail">
+                    <div class="added">+${added}</div>
+                    <div class="total">${acc}${wasElim ? " ❌" : ""}</div>
+                  </div>
+                </td>
+              `;
+            }).join("")}
+          </tr>
+        `).join("");
+      };
+
+      // ========================================
+      // EXPORTAR A PDF
+      // ========================================
+      const exportToPDF = async () => {
+        if (state.roundHistory.length === 0) {
+          await ui.alert({
+            type:"warning",
+            title:"Sin datos",
+            message:"No hay rondas jugadas para exportar",
+            okText:"OK"
+          });
+          return;
+        }
+
+        try {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF();
+
+          // Título
+          doc.setFontSize(22);
+          doc.setFont(undefined, 'bold');
+          doc.text('🃏 Juego 101 - Resultados', 105, 20, { align: 'center' });
+
+          // Fecha
+          doc.setFontSize(10);
+          doc.setFont(undefined, 'normal');
+          const fecha = new Date().toLocaleString('es-PE');
+          doc.text(`Fecha: ${fecha}`, 105, 28, { align: 'center' });
+
+          // Información del ganador
+          const winner = getActivePlayers()[0];
+          if (winner) {
+            doc.setFontSize(14);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(34, 197, 94);
+            doc.text(`🏆 Ganador: ${winner} (${state.currentScores[winner]} pts)`, 105, 40, { align: 'center' });
+          } else {
+            doc.setFontSize(14);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(239, 68, 68);
+            doc.text('🤷 Empate - Todos eliminados', 105, 40, { align: 'center' });
+          }
+
+          doc.setTextColor(0, 0, 0);
+
+          // Tabla de resultados
+          const headers = [['Ronda', ...state.players]];
+          const rows = state.roundHistory.map(round => [
+            round.roundNumber,
+            ...state.players.map(p => {
+              const added = round.addedPoints[p];
+              const acc = round.accumulated[p];
+              const wasElim = round.eliminatedPlayers.includes(p);
+              return wasElim ? `${acc} ❌` : `${acc} (+${added})`;
+            })
+          ]);
+
+          doc.autoTable({
+            startY: 50,
+            head: headers,
+            body: rows,
+            theme: 'grid',
+            headStyles: {
+              fillColor: [124, 58, 237],
+              textColor: [255, 255, 255],
+              fontStyle: 'bold',
+              halign: 'center'
+            },
+            bodyStyles: {
+              halign: 'center'
+            },
+            alternateRowStyles: {
+              fillColor: [245, 247, 250]
+            },
+            didParseCell: function(data) {
+              if (data.section === 'body' && data.cell.text[0].includes('❌')) {
+                data.cell.styles.fillColor = [255, 230, 230];
+                data.cell.styles.textColor = [220, 38, 38];
+                data.cell.styles.fontStyle = 'bold';
+              }
+            }
+          });
+
+          // Estadísticas finales
+          const finalY = doc.lastAutoTable.finalY + 15;
+          doc.setFontSize(12);
+          doc.setFont(undefined, 'bold');
+          doc.text('📊 Estadísticas Finales', 14, finalY);
+
+          doc.setFontSize(10);
+          doc.setFont(undefined, 'normal');
+          let yPos = finalY + 8;
+
+          state.players.forEach(p => {
+            const usados = state.playerReingresosUsados[p] ?? 0;
+            const status = state.playerStatus[p];
+            let statusText = status === 'active' ? '✅ Activo' : 
+                           status === 'eliminated' ? '❌ Eliminado' : 
+                           '🚫 Definitivo';
+            
+            doc.text(`${p}: ${state.currentScores[p]} pts • ${statusText} • Reingresos: ${usados}/${CONFIG.MAX_REINGRESOS}`, 14, yPos);
+            yPos += 6;
+          });
+
+          // Footer
+          doc.setFontSize(8);
+          doc.setTextColor(150);
+          doc.text('Juego 101 - Ciento Uno | Generado automáticamente', 105, 285, { align: 'center' });
+
+          // Guardar PDF
+          const filename = `Juego101_${new Date().getTime()}.pdf`;
+          doc.save(filename);
+
+          await ui.alert({
+            type:"success",
+            title:"PDF Exportado ✅",
+            message:`El archivo "${filename}" se descargó correctamente`,
+            okText:"Perfecto"
+          });
+
+        } catch (error) {
+          console.error("Error al exportar PDF:", error);
+          await ui.alert({
+            type:"danger",
+            title:"Error",
+            message:"No se pudo generar el PDF. Verifica tu conexión.",
+            okText:"OK"
+          });
+        }
+      };
+
+      const resetGame = async () => {
+        const ok = await ui.confirm({
+          type:"danger",
+          title:"Reiniciar juego",
+          message:"¿Seguro que deseas reiniciar?\nSe borrarán todos los datos.",
+          okText:"Sí, reiniciar",
+          cancelText:"Cancelar"
+        });
+
+        if (!ok) return;
+
+        state = {
+          players: [],
+          currentScores: {},
+          playerStatus: {},
+          playerReingresosUsados: {},
+          roundHistory: [],
+          currentRound: 1,
+          gameFinished: false
+        };
+
+        DOM.addPlayersSection.style.display = "block";
+        DOM.roundSection.style.display = "none";
+        DOM.winnerMessage.classList.remove("show");
+        DOM.submitRoundBtn.disabled = false;
+        DOM.eliminatedSection.style.display = "none";
+        DOM.undoBtn.style.display = "none";
+
+        updatePlayersList();
+        updateStartButton();
+        DOM.playerNameInput.focus();
+        clearSave();
+      };
+
+      DOM.playerNameInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") addPlayer();
+      });
+
+      updatePlayersList();
+      updateStartButton();
+
+      return {
+        addPlayer,
+        removePlayerByIndex: removePlayer,
+        startGame,
+        reingresarJugador,
+        submitRound,
+        undoLastRound,
+        exportToPDF,
+        resetGame,
+        loadGame,
+        state: () => state
+      };
+    })();
+
+    if (game.loadGame()) {
+      console.log("Partida cargada desde localStorage");
+    }
+  </script>
+</body>
+</html>
